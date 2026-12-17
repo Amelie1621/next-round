@@ -791,6 +791,105 @@ function hl(){const n=String(P.name||'').trim(),h=$('#hello');h.textContent=n?'B
 const APP_V='1.2.0',APP_D='13 déc. 2026';$('#ver').textContent='NEXT ROUND · version '+APP_V+' · '+APP_D;hl();
 rbk();try{navigator.storage&&navigator.storage.persist&&navigator.storage.persist()}catch(e){}
 if('serviceWorker' in navigator)addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}));
+const TMODES=['You Go / I Go','Synchro','Split','Relais','Each','Shadow'];
+const TMINFO={'You Go / I Go':'Un seul travaille à la fois, on alterne à chaque série.','Synchro':'Tous font les mêmes répétitions en même temps.','Split':'Les répétitions se partagent librement ; le total est celui de l’équipe.','Relais':'Chacun fait son bloc puis passe le relais.','Each':'Chaque athlète fait lui-même ses répétitions.','Shadow':'Un athlète travaille avec la charge, les autres le font en même temps à vide.'};
+const tw0=tw;
+tw=function(){
+  tw0();
+  const N=TM.n,ms=TM.m.slice(0,N),S=TM.src==='w'?W:D;
+  if(!S||!S.items)return;
+  const wkey=TM.src+':'+(S.key||'')+':'+S.items.map(x=>x.n).join('~');
+  TM.ov=TM.ov||{};
+  const OV=TM.ov[wkey]=TM.ov[wkey]||{mo:{},re:{},ad:{},sh:{}};
+  const Lw=TM.src==='w'?+$('#gl').value:Lof({L:null});
+  const defMode=m=>{
+    const f=TM.f;
+    if(f==='Synchro')return'Synchro';
+    if(f==='Relais')return'Relais';
+    if(f==='You Go / I Go')return'You Go / I Go';
+    if(f.indexOf('Individuel')===0)return'Each';
+    if(f.indexOf('Mixte')===0)return(m&&(!m[3]||(TM.eq==='i'&&m[1]==='g')))?'Synchro':'Split';
+    return'Split';
+  };
+  const alt=md=>md==='You Go / I Go'||md==='Relais'||(md==='Split'&&TM.eq==='s');
+  const rows=[];
+  S.items.forEach((x,i)=>{
+    if(x.del)return;
+    const m=pm(x.n),mo=OV.mo[i]||defMode(m),sh=OV.sh[i]||0;
+    const per=ms.map((p,pi)=>{
+      const L=Lof(p),sx=sxOf(p,pi),ad=(OV.ad[i]||{})[pi];
+      if(ad==='del')return{del:true,r:0,n:x.n};
+      const a=ad&&(ADP[x.n]||[]).find(z=>z[0]===ad);
+      let base=x.reps;
+      if(m&&x.reps&&['Split','Relais','You Go / I Go'].indexOf(mo)>=0)base=Math.max(1,Math.round(x.reps*m[4][L]/m[4][Lw]));
+      let n=x.n,u=x.u,load=ldFor(m,L,sx,x),ht=m&&HT[m[0]]?HT[m[0]][sx]:'';
+      if(a){
+        base=base?Math.max(1,Math.round(base*a[1])):0;
+        n=a[0];u=(a[2]==null?x.u:a[2]);ht='';
+        load=Array.isArray(a[5])?(sx==='H'?Math.round(a[5][L]*1.4*2)/2:a[5][L]):(a[5]==='='?ldFor(m,L,sx,x):null);
+      }
+      const ov=(OV.re[i]||{})[pi],edited=ov!=null;
+      const r=edited?ov:base;
+      if(mo==='Shadow'&&pi!==sh)load='à vide';
+      return{n,u,load,ht,r,edited,adapted:!!a,def:base};
+    });
+    const act=per.filter(q=>!q.del);
+    let tot=0;
+    if(mo==='Synchro')tot=Math.max(0,...act.map(q=>q.r||0));
+    else if(mo==='Shadow')tot=(per[sh]&&!per[sh].del?per[sh].r:0)||0;
+    else tot=act.reduce((s,q)=>s+(q.r||0),0);
+    rows.push({x,i,m,mo,sh,per,tot});
+  });
+  const n=rows.length||1,a=Math.min(N*.75,2),na=rows.filter(r=>alt(r.mo)).length;
+  const ratio=rows.reduce((s,r)=>s+(alt(r.mo)?a/N*1.2:r.mo==='Synchro'?.9:r.mo==='Shadow'?.95:1),0)/n;
+  const ty0=S.f||['Death By','Intervals','Tabata','Chipper','EMOM','For Time','AMRAP'].find(q=>(S.h+' '+S.k).includes(q));
+  const ty=ty0==='Chipper'?'For Time':ty0,nu=(S.k+' '+S.h).match(/\d+/g)||[];
+  const dur=S.d||(ty==='Intervals'?nu[0]*4:ty==='For Time'?+nu[0]:parseInt(S.h))||12;
+  const dm=1+(a-1)*na/n,dt=Math.round(dur*dm);
+  const eff=Math.round(dt*rows.reduce((s,r)=>s+(alt(r.mo)?1/N:1),0)/n);
+  const hdr=ty==='AMRAP'||ty==='EMOM'?dt+' min':ty==='For Time'?'Cap '+dt+' min':S.h;
+  const needEq=TM.eq==='s'&&rows.some(r=>r.mo==='Synchro'&&r.m&&r.m[3]);
+  const note=needEq?'Synchro avec matériel partagé : prévois un équipement par personne.':ratio<.8?'Volume individuel trop réduit : ajoute un buy-in individuel, réduis l’équipe ou passe des mouvements en Synchro ou Each.':na?'Durée allongée (×'+dm.toFixed(2).replace('.',',')+') selon la part de mouvements en alternance.':'Chacun garde le volume du WOD solo.';
+  const blocks=rows.map(r=>{
+    const sel=`<select data-mo="${r.i}" style="width:auto;flex:1">${TMODES.map(o=>`<option${o===r.mo?' selected':''}>${o}</option>`).join('')}</select>`;
+    const shs=r.mo==='Shadow'?`<select data-sh="${r.i}" style="width:auto;flex:1">${ms.map((p,j)=>`<option value="${j}"${r.sh===j?' selected':''}>${esc(p.nm)} travaille</option>`).join('')}</select>`:'';
+    const lines=r.per.map((q,pi)=>q.del
+      ?`<div class="row" style="margin-top:8px"><span>${esc(ms[pi].nm)} <span class="tag">· mouvement retiré</span></span><button class="scl" data-sc="${r.i}:${pi}">Modifier</button></div>`
+      :`<div class="row" style="margin-top:8px"><span>${esc(ms[pi].nm)}${q.adapted?' <span class="tag">· scalé</span>':''}<br><span class="tag">${[q.adapted?esc(q.n.split(' (')[0]):'',q.load!=null?(q.load==='à vide'?'à vide':q.load+' kg'):'',q.ht||''].filter(Boolean).join(' · ')}</span></span><span style="display:flex;align-items:center;gap:4px"><input type="number" inputmode="numeric" data-re="${r.i}:${pi}" value="${q.r||''}" placeholder="max" style="width:70px;text-align:center;${q.edited?'border-color:var(--ink)':''}"><button class="scl" data-sc="${r.i}:${pi}">Scaler</button></span></div>`).join('');
+    return `<div class="mv"><div class="row"><span class="mvl" style="font-weight:600" data-m="${r.x.n}">${r.x.n.split(' (')[0]}</span><b>Équipe : ${r.tot?r.tot+' '+(r.x.u||'reps'):'max'}</b></div><div class="ri" style="margin-top:6px">${sel}${shs}</div><p class="tag" style="margin-top:4px">${TMINFO[r.mo]}</p>${lines}</div>`;
+  }).join('');
+  $('#tres').innerHTML=`<div class="card" style="background:var(--bg)"><div class="k">${TM.f} · équipe de ${N}</div><div class="d big">${hdr}</div><p class="tag" style="margin:6px 0 4px">Choisis un mode pour chaque mouvement, ajuste les répétitions de chacun ou scale un athlète : le total d’équipe se recalcule tout seul.</p>${blocks}</div>
+<div class="card" style="background:var(--bg)"><div class="k">Préservation du stimulus</div><div class="row" style="margin-top:6px"><span>Travail effectif par personne</span><b>${eff} min</b></div><div class="row"><span>Rapport travail / repos</span><b>${na===rows.length&&na?'1:'+(N-1):na?'mixte':'continu'}</b></div><div class="row"><span>Stimulus individuel estimé</span><b>${Math.round(ratio*100)} % du solo</b></div><p class="tag" style="margin-top:8px">${note}</p></div>`;
+  TT={k:S.k+' · équipe de '+N,h:hdr,f:ty,d:dt,items:rows.map(r=>({n:r.x.n,reps:r.tot,u:r.x.u,load:null}))};
+  /* — interactions — */
+  const save2=()=>{sv('nr-team',TM);tw()};
+  $('#tres').onchange=e=>{
+    const d=e.target.dataset;
+    if(d.mo!=null){OV.mo[d.mo]=e.target.value;save2()}
+    if(d.sh!=null){OV.sh[d.sh]=+e.target.value;save2()}
+    if(d.re!=null){const[i,pi]=d.re.split(':'),v=parseInt(e.target.value);OV.re[i]=OV.re[i]||{};if(isNaN(v)||v<0)delete OV.re[i][pi];else OV.re[i][pi]=v;save2()}
+  };
+  $('#tres').onclick=e=>{
+    const b=e.target.closest('[data-sc]');if(!b)return;
+    const[i,pi]=b.dataset.sc.split(':').map(Number),x=S.items[i],L=Lof(ms[pi]),sx=sxOf(ms[pi],pi),m=pm(x.n);
+    const list=(ADP[x.n]||[]).map(z=>{
+      const why=P.eq.length&&z[4]&&P.eq.indexOf(z[4])<0?'Matériel manquant : '+z[4]:(pi===0&&P.caps[z[0]]==='Non maîtrisé'?'Noté non maîtrisé dans ton profil':'');
+      const r=x.reps?Math.max(1,Math.round(x.reps*z[1])):0,ld=Array.isArray(z[5])?(sx==='H'?Math.round(z[5][L]*1.4*2)/2:z[5][L]):(z[5]==='='?ldFor(m,L,sx,x):null);
+      return{z,why,txt:(r?r+' '+(z[2]==null?(x.u||'reps'):z[2]):'max')+(ld!=null?' · '+ld+' kg':'')};
+    }).sort((p,q)=>!!p.why-!!q.why);
+    $('#ovc').innerHTML=`<div class="k">Scaler pour ${esc(ms[pi].nm)}</div><b class="d" style="font-size:16px">${x.n.split(' (')[0]}</b>`
+      +(list.length?list.map((q,j)=>`<button class="sm" data-j="${j}" ${q.why?'disabled':''} style="display:block;width:100%;text-align:left;margin-top:8px;padding:10px 12px;text-transform:none;${q.why?'opacity:.45':''}"><b>${q.why?'':(j+1)+'. '}${q.z[0].split(' (')[0]}</b> · ${q.txt}<br><span class="tag">${q.why||q.z[3]}</span></button>`).join(''):'<p class="tag" style="margin-top:8px">Pas d’alternative calibrée pour ce mouvement.</p>')
+      +`<button class="sm" id="scd" style="width:100%;margin-top:12px">Ne pas faire ce mouvement (douleur / restriction)</button>`
+      +((OV.ad[i]||{})[pi]?`<button class="sm" id="sco" style="width:100%;margin-top:8px">Revenir à l’original</button>`:'')
+      +`<button class="sm" id="ovx" style="width:100%;margin-top:8px">Fermer</button>`;
+    fin();
+    const set=v=>{OV.ad[i]=OV.ad[i]||{};if(v==null)delete OV.ad[i][pi];else OV.ad[i][pi]=v;if(OV.re[i])delete OV.re[i][pi];closeOv();save2()};
+    $('#ovc').querySelectorAll('[data-j]').forEach(q=>q.onclick=()=>set(list[q.dataset.j].z[0]));
+    $('#scd').onclick=()=>set('del');
+    if($('#sco'))$('#sco').onclick=()=>set(null);
+  };
+};
+tw();
 </script>
 </body>
 </html>
