@@ -791,8 +791,8 @@ function hl(){const n=String(P.name||'').trim(),h=$('#hello');h.textContent=n?'B
 const APP_V='1.2.0',APP_D='13 déc. 2026';$('#ver').textContent='NEXT ROUND · version '+APP_V+' · '+APP_D;hl();
 rbk();try{navigator.storage&&navigator.storage.persist&&navigator.storage.persist()}catch(e){}
 if('serviceWorker' in navigator)addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}));
-const TMODES=['You Go / I Go','Synchro','Split','Relais','Each','Shadow'];
-const TMINFO={'You Go / I Go':'Un seul travaille à la fois, on alterne à chaque série.','Synchro':'Tous font les mêmes répétitions en même temps.','Split':'Les répétitions se partagent librement ; le total est celui de l’équipe.','Relais':'Chacun fait son bloc puis passe le relais.','Each':'Chaque athlète fait lui-même ses répétitions.','Shadow':'Un athlète travaille avec la charge, les autres le font en même temps à vide.'};
+const TMODES=['Synchro','Split','Relais','Each','Shadow'];
+const TMINFO={'Synchro':'Tous font les mêmes répétitions en même temps.','Split':'Les répétitions se partagent librement ; le total est celui de l’équipe.','Relais':'Chacun fait son bloc puis passe le relais.','Each':'Chaque athlète fait lui-même ses répétitions.','Shadow':'Un athlète travaille avec la charge, les autres le font en même temps à vide.'};
 const tw0=tw;
 tw=function(){
   tw0();
@@ -806,12 +806,11 @@ tw=function(){
     const f=TM.f;
     if(f==='Synchro')return'Synchro';
     if(f==='Relais')return'Relais';
-    if(f==='You Go / I Go')return'You Go / I Go';
     if(f.indexOf('Individuel')===0)return'Each';
     if(f.indexOf('Mixte')===0)return(m&&(!m[3]||(TM.eq==='i'&&m[1]==='g')))?'Synchro':'Split';
     return'Split';
   };
-  const alt=md=>md==='You Go / I Go'||md==='Relais'||(md==='Split'&&TM.eq==='s');
+  const alt=md=>md==='Relais'||(md==='Split'&&TM.eq==='s');
   const rows=[];
   S.items.forEach((x,i)=>{
     if(x.del)return;
@@ -821,7 +820,7 @@ tw=function(){
       if(ad==='del')return{del:true,r:0,n:x.n};
       const a=ad&&(ADP[x.n]||[]).find(z=>z[0]===ad);
       let base=x.reps;
-      if(m&&x.reps&&['Split','Relais','You Go / I Go'].indexOf(mo)>=0)base=Math.max(1,Math.round(x.reps*m[4][L]/m[4][Lw]));
+      if(m&&x.reps&&['Split','Relais'].indexOf(mo)>=0)base=Math.max(1,Math.round(x.reps*m[4][L]/m[4][Lw]));
       let n=x.n,u=x.u,load=ldFor(m,L,sx,x),ht=m&&HT[m[0]]?HT[m[0]][sx]:'';
       if(a){
         base=base?Math.max(1,Math.round(base*a[1])):0;
