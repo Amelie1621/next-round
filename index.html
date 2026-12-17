@@ -351,7 +351,7 @@ const items=lockd.slice(0,n);const used=()=>items.map(x=>pm(x.n)).filter(Boolean
 inc.forEach(x=>{const m=pm(x);if(items.length<n&&ok(m,used()))items.push(mk(m,p))});
 const sl=f==='Death By'?'gwk':OBJ[o].repeat(3);for(let i=0;items.length<n&&i<20;i++){const c=POOL.filter(m=>m[1]===sl[i]&&ok(m,used()));const m=c.length?rnd(c):rnd(POOL.filter(m=>ok(m,used()))||[]);if(m)items.push(mk(m,p))}
 const R=Math.max(2,Math.round(d/4));
-const H={AMRAP:['AMRAP',d+' min'],'For Time':['For Time · cap '+d+' min',R+' rounds'],EMOM:['EMOM · un mouvement par minute',d+' min'],Chipper:['For Time · cap '+d+' min','Chipper'],
+const H={AMRAP:['AMRAP',d+' min'],'For Time':['For Time · cap '+d+' min',R+' rounds'],EMOM:['EMOM · un mouvement par minute',d+' min'],E2MOM:['E2MOM · un mouvement toutes les deux minutes',d+' min'],Chipper:['For Time · cap '+d+' min','Chipper'],
 Intervals:[R+' × 3 min ON / 1 min OFF par mouvement','Intervals'],Tabata:['20 s ON / 10 s OFF × 8 par mouvement',n+' Tabata'],'Death By':['Death By · +1 rép. chaque minute',d+' min max']}[f];
 return{k:H[0],h:H[1],items,f,d,o}}
 function gen(){W=build(gp(),W?W.items.filter(x=>x.lock):[],G.inc,Math.random);sv('nr-cur',W);rw()}
