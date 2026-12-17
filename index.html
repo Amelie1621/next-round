@@ -804,6 +804,7 @@ tw=function(){
   const Lw=TM.src==='w'?+$('#gl').value:Lof({L:null});
   const defMode=m=>{
     const f=TM.f;
+    if(f==='You Go I Go')return'Relais';
     if(f==='Synchro')return'Synchro';
     if(f==='Relais')return'Relais';
     if(f.indexOf('Individuel')===0)return'Each';
@@ -850,12 +851,14 @@ tw=function(){
   const needEq=TM.eq==='s'&&rows.some(r=>r.mo==='Synchro'&&r.m&&r.m[3]);
   const note=needEq?'Synchro avec matériel partagé : prévois un équipement par personne.':ratio<.8?'Volume individuel trop réduit : ajoute un buy-in individuel, réduis l’équipe ou passe des mouvements en Synchro ou Each.':na?'Durée allongée (×'+dm.toFixed(2).replace('.',',')+') selon la part de mouvements en alternance.':'Chacun garde le volume du WOD solo.';
   const blocks=rows.map(r=>{
-    const sel=`<select data-mo="${r.i}" style="width:auto;flex:1">${TMODES.map(o=>`<option${o===r.mo?' selected':''}>${o}</option>`).join('')}</select>`;
+    const sel=TM.f==='You Go I Go'
+  ? ''
+  : `<select data-mo="${r.i}" style="width:auto;flex:1">${TMODES.map(o=>`<option${o===r.mo?' selected':''}>${o}</option>`).join('')}</select>`;
     const shs=r.mo==='Shadow'?`<select data-sh="${r.i}" style="width:auto;flex:1">${ms.map((p,j)=>`<option value="${j}"${r.sh===j?' selected':''}>${esc(p.nm)} travaille</option>`).join('')}</select>`:'';
     const lines=r.per.map((q,pi)=>q.del
       ?`<div class="row" style="margin-top:8px"><span>${esc(ms[pi].nm)} <span class="tag">· mouvement retiré</span></span><button class="scl" data-sc="${r.i}:${pi}">Modifier</button></div>`
       :`<div class="row" style="margin-top:8px"><span>${esc(ms[pi].nm)}${q.adapted?' <span class="tag">· scalé</span>':''}<br><span class="tag">${[q.adapted?esc(q.n.split(' (')[0]):'',q.load!=null?(q.load==='à vide'?'à vide':q.load+' kg'):'',q.ht||''].filter(Boolean).join(' · ')}</span></span><span style="display:flex;align-items:center;gap:4px"><input type="number" inputmode="numeric" data-re="${r.i}:${pi}" value="${q.r||''}" placeholder="max" style="width:70px;text-align:center;${q.edited?'border-color:var(--ink)':''}"><button class="scl" data-sc="${r.i}:${pi}">Scaler</button></span></div>`).join('');
-    return `<div class="mv"><div class="row"><span class="mvl" style="font-weight:600" data-m="${r.x.n}">${r.x.n.split(' (')[0]}</span><b>Équipe : ${r.tot?r.tot+' '+(r.x.u||'reps'):'max'}</b></div><div class="ri" style="margin-top:6px">${sel}${shs}</div><p class="tag" style="margin-top:4px">${TMINFO[r.mo]}</p>${lines}</div>`;
+    return `<div class="mv"><div class="row"><span class="mvl" style="font-weight:600" data-m="${r.x.n}">${r.x.n.split(' (')[0]}</span><b>Équipe : ${r.tot?r.tot+' '+(r.x.u||'reps'):'max'}</b></div><div class="ri" style="margin-top:6px">${sel}${shs}</div>${TM.f==='You Go I Go'?'':`<p class="tag" style="margin-top:4px">${TMINFO[r.mo]}</p>`}${lines}</div>`;
   }).join('');
   $('#tres').innerHTML=`<div class="card" style="background:var(--bg)"><div class="k">${TM.f} · équipe de ${N}</div><div class="d big">${hdr}</div><p class="tag" style="margin:6px 0 4px">Choisis un mode pour chaque mouvement, ajuste les répétitions de chacun ou scale un athlète : le total d’équipe se recalcule tout seul.</p>${blocks}</div>
 <div class="card" style="background:var(--bg)"><div class="k">Préservation du stimulus</div><div class="row" style="margin-top:6px"><span>Travail effectif par personne</span><b>${eff} min</b></div><div class="row"><span>Rapport travail / repos</span><b>${na===rows.length&&na?'1:'+(N-1):na?'mixte':'continu'}</b></div><div class="row"><span>Stimulus individuel estimé</span><b>${Math.round(ratio*100)} % du solo</b></div><p class="tag" style="margin-top:8px">${note}</p></div>`;
@@ -864,7 +867,7 @@ tw=function(){
   const save2=()=>{sv('nr-team',TM);tw()};
   $('#tres').onchange=e=>{
     const d=e.target.dataset;
-    if(d.mo!=null){OV.mo[d.mo]=e.target.value;save2()}
+    if(d.mo!=null&&TM.f!=='You Go I Go'){OV.mo[d.mo]=e.target.value;save2()}
     if(d.sh!=null){OV.sh[d.sh]=+e.target.value;save2()}
     if(d.re!=null){const[i,pi]=d.re.split(':'),v=parseInt(e.target.value);OV.re[i]=OV.re[i]||{};if(isNaN(v)||v<0)delete OV.re[i][pi];else OV.re[i][pi]=v;save2()}
   };
